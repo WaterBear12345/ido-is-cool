@@ -1070,7 +1070,31 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   tick();
   if (S.live && S.live.rest) acquireWake();   /* the OS drops the lock whenever the page hides */
+  resyncViewport();
 });
+
+/* iOS sometimes leaves the layout viewport out of step with the screen once the keyboard
+   has gone: the sticky header slides off the top and the tab bar and rest timer float
+   mid-screen by the keyboard's height. Scrolling the page to where it already shows puts
+   the two back together. Skipped while a text field still has the keyboard up. */
+function resyncViewport(){
+  const vv = window.visualViewport;
+  if (!vv || vv.scale > 1.01) return;
+  const a = document.activeElement;
+  if (a && a.matches && a.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea")) return;
+  if (Math.abs(vv.offsetTop) < 1 && Math.abs(window.innerHeight - vv.height) < 1) return;
+  const y = Math.max(0, Math.round(window.scrollY + vv.offsetTop));
+  window.scrollTo(0, y + 1);                  /* a scroll to the same spot is a no-op, so move */
+  window.scrollTo(0, y);
+}
+let vvTimer = 0;
+const resyncSoon = () => { clearTimeout(vvTimer); vvTimer = setTimeout(resyncViewport, 350); };
+document.addEventListener("focusout", resyncSoon);
+if (window.visualViewport){
+  window.visualViewport.addEventListener("resize", resyncSoon);
+  window.visualViewport.addEventListener("scroll", resyncSoon);
+}
+window.addEventListener("pageshow", resyncSoon);
 
 /* ── rep pad ───────────────────────────────────────────────────────────── */
 let padCtx = null;
