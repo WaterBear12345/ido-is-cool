@@ -184,3 +184,8 @@ npm install playwright
 npx playwright install chromium
 node test/e2e.cjs
 ```
+
+## Also in this repository
+
+`checkin/` is a separate page, Slide Check-in: students press "I'm finished" and the
+teacher sees who is done. Setup steps are in `checkin/README.md`.
